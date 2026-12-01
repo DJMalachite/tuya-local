@@ -483,6 +483,11 @@ class TuyaDpsConfig:
         endianness = self._config.get("endianness", "big")
         return endianness
 
+    @property
+    def initial(self):
+        """Raw value to build on when a packed dp's current value is unknown."""
+        return self._config.get("initial")
+
     def get_value(self, device):
         """Return the value of the dps from the given device."""
         mask = self.mask
@@ -1139,6 +1144,10 @@ class TuyaDpsConfig:
 
             # Get raw current value directly (avoids scaling being auto applied as it causes issues)
             raw_current = device.get_property(self.id)
+            if raw_current is None:
+                # Some devices never report packed dps, so start from a
+                # configured initial value until a real one is known.
+                raw_current = self.initial
             if self.id in pending_map:
                 decoded_value = self.decode_value(pending_map[self.id], device)
             else:

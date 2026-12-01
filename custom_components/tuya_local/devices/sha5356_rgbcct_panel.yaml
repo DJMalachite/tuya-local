@@ -11,32 +11,40 @@ entities:
         type: boolean
         name: switch
 
-      - id: 21
-        type: string
+      # The panel ignores the standard dps 21-24 and is only controlled
+      # through dp 51, six 16 bit values: mode, h, s, v, white brightness
+      # and colour temperature. It never reports dp 51, so the last value
+      # sent is used, starting from initial after a restart.
+      - id: 51
+        type: base64
         name: color_mode
         optional: true
+        mask: "FFFF00000000000000000000"
+        initial: "AAUA7APoA+gBLwEV"
         mapping:
-          - dps_val: white
+          - dps_val: 5
             value: color_temp
-          - dps_val: colour
+          - dps_val: 6
             value: hs
-          - dps_val: scene
-            value: scene
-          - dps_val: music
-            value: music
+          - dps_val: 7
+            value: mix
 
-      - id: 22
-        type: integer
+      - id: 51
+        type: base64
         name: brightness
         optional: true
+        mask: "0000000000000000FFFF0000"
+        initial: "AAUA7APoA+gBLwEV"
         range:
           min: 10
           max: 1000
 
-      - id: 23
-        type: integer
+      - id: 51
+        type: base64
         name: color_temp
         optional: true
+        mask: "00000000000000000000FFFF"
+        initial: "AAUA7APoA+gBLwEV"
         range:
           min: 0
           max: 1000
@@ -45,11 +53,14 @@ entities:
               min: 2700
               max: 6500
 
-      - id: 24
-        type: hex
+      - id: 51
+        type: base64
         name: rgbhsv
         optional: true
+        initial: "AAUA7APoA+gBLwEV"
         format:
+          - name: mode
+            bytes: 2
           - name: h
             bytes: 2
             range:
@@ -63,8 +74,12 @@ entities:
           - name: v
             bytes: 2
             range:
-              min: 0
+              min: 10
               max: 1000
+          - name: w
+            bytes: 2
+          - name: t
+            bytes: 2
 
   - entity: text
     name: Mix light scene payload

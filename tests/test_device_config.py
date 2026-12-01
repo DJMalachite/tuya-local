@@ -124,6 +124,7 @@ DP_SCHEMA = vol.Schema(
         vol.Optional("mask"): str,
         vol.Optional("endianness"): vol.In(["little"]),
         vol.Optional("mask_signed"): True,
+        vol.Optional("initial"): str,
     }
 )
 ENTITY_SCHEMA = vol.Schema(
@@ -896,6 +897,54 @@ def test_setting_masked_b64_with_special_case_mapping(mocker):
     mock_device.get_property.return_value = "AAA="
     cfg = TuyaDpsConfig(mock_entity, mock_config)
     assert cfg.get_values_to_set(mock_device, "special_case") == {"1": "AQA="}
+
+
+def test_setting_masked_b64_with_unknown_value_uses_initial(mocker):
+    """Test that a masked set builds on the initial value when the dp is unknown."""
+    mock_entity = mocker.MagicMock()
+    mock_config = {
+        "id": "1",
+        "name": "test",
+        "type": "base64",
+        "mask": "00ff",
+        "initial": "AQI=",
+    }
+    mock_device = mocker.MagicMock()
+    mock_device.get_property.return_value = None
+    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    assert cfg.get_values_to_set(mock_device, 3) == {"1": "AQM="}
+
+
+def test_setting_masked_b64_prefers_reported_value_over_initial(mocker):
+    """Test that the initial value is ignored once the device reports the dp."""
+    mock_entity = mocker.MagicMock()
+    mock_config = {
+        "id": "1",
+        "name": "test",
+        "type": "base64",
+        "mask": "00ff",
+        "initial": "AQI=",
+    }
+    mock_device = mocker.MagicMock()
+    mock_device.get_property.return_value = "BQY="
+    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    assert cfg.get_values_to_set(mock_device, 3) == {"1": "BQM="}
+
+
+def test_setting_masked_b64_unknown_without_initial_raises(mocker):
+    """Test that a masked set still fails when the dp is unknown and no initial is set."""
+    mock_entity = mocker.MagicMock()
+    mock_config = {
+        "id": "1",
+        "name": "test",
+        "type": "base64",
+        "mask": "00ff",
+    }
+    mock_device = mocker.MagicMock()
+    mock_device.get_property.return_value = None
+    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    with pytest.raises(ValueError):
+        cfg.get_values_to_set(mock_device, 3)
 
 
 def test_default_without_mapping(mocker):

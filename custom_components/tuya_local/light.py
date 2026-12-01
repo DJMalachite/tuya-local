@@ -212,7 +212,16 @@ class TuyaLocalLight(TuyaLocalEntity, LightEntity):
     def _unpacked_rgbhsv(self):
         """Get the unpacked rgbhsv data"""
         if self._rgbhsv_dps:
-            color = self._rgbhsv_dps.decoded_value(self._device)
+            return self._unpack_rgbhsv(self._rgbhsv_dps.decoded_value(self._device))
+        elif self._named_color_dps:
+            colour = self._named_color_dps.get_value(self._device)
+            if colour:
+                rgb = color_util.color_name_to_rgb(colour)
+                return {"r": rgb[0], "g": rgb[1], "b": rgb[2]}
+
+    def _unpack_rgbhsv(self, color):
+        """Unpack binary rgbhsv data according to the configured format"""
+        if self._rgbhsv_dps:
             fmt = self._rgbhsv_dps.format
             if fmt and color:
                 try:
@@ -243,12 +252,6 @@ class TuyaLocalLight(TuyaLocalEntity, LightEntity):
                         self.name or "light",
                         e,
                     )
-
-        elif self._named_color_dps:
-            colour = self._named_color_dps.get_value(self._device)
-            if colour:
-                rgb = color_util.color_name_to_rgb(colour)
-                return {"r": rgb[0], "g": rgb[1], "b": rgb[2]}
 
     @property
     def _hsv_brightness(self):
@@ -393,7 +396,21 @@ class TuyaLocalLight(TuyaLocalEntity, LightEntity):
                     brightness,
                 )
 
-                current = self._unpacked_rgbhsv
+                if self._rgbhsv_dps.id in settings:
+                    # Packed into the same dp as other settings, build on those
+                    current = self._unpack_rgbhsv(
+                        self._rgbhsv_dps.decode_value(
+                            settings[self._rgbhsv_dps.id], self._device
+                        )
+                    )
+                else:
+                    current = self._unpacked_rgbhsv
+                if not current and self._rgbhsv_dps.initial:
+                    current = self._unpack_rgbhsv(
+                        self._rgbhsv_dps.decode_value(
+                            self._rgbhsv_dps.initial, self._device
+                        )
+                    )
                 if current:
                     ordered = []
                     idx = 0

@@ -301,6 +301,16 @@ For base64 and hex types, this specifies how to extract a single numeric value f
 
 For base64 and hex types, this specifies the endianess of the data and mask. Could be "big" or "little".
 
+### `initial`
+
+*Optional.*
+
+For base64 and hex types that use `mask` or `format`, this is the raw
+value (in the same encoding as the dp) to build on when setting part of
+the value while the device has not yet reported the dp. Some devices
+accept a packed dp but never include it in their status, so without
+this the first change after a restart cannot be made.
+
 ### `mask_signed`
 
 *Optional, default=false*
