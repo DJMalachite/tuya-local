@@ -344,7 +344,7 @@ class TuyaLocalLight(TuyaLocalEntity, LightEntity):
                     ),
                 }
         elif self._color_temp_dps and ATTR_COLOR_TEMP_KELVIN in params:
-            if self.color_mode != ColorMode.COLOR_TEMP:
+            if self.color_mode != ColorMode.COLOR_TEMP or self.raw_color_mode is None:
                 color_mode = ColorMode.COLOR_TEMP
 
             color_temp = params.get(ATTR_COLOR_TEMP_KELVIN)
@@ -370,7 +370,8 @@ class TuyaLocalLight(TuyaLocalEntity, LightEntity):
             ATTR_HS_COLOR in params
             or (ATTR_BRIGHTNESS in params and self._brightness_control_by_hsv())
         ):
-            if self.color_mode != ColorMode.HS:
+            # When the mode is unknown, the HS default may not match the device
+            if self.color_mode != ColorMode.HS or self.raw_color_mode is None:
                 color_mode = ColorMode.HS
 
             hs = params.get(ATTR_HS_COLOR, self.hs_color or (0, 0))

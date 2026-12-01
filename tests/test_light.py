@@ -1,5 +1,7 @@
 """Tests for the light entity."""
 
+from base64 import b64encode
+from struct import pack
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -11,8 +13,58 @@ from custom_components.tuya_local.const import (
     CONF_TYPE,
     DOMAIN,
 )
-from custom_components.tuya_local.helpers.device_config import TuyaEntityConfig
+from custom_components.tuya_local.helpers.device_config import (
+    TuyaDeviceConfig,
+    TuyaEntityConfig,
+)
 from custom_components.tuya_local.light import TuyaLocalLight, async_setup_entry
+
+
+def _packed_panel_light(dps):
+    """Light entity for a panel that is only controlled through packed dp 51."""
+    mock_device = AsyncMock()
+    mock_device.get_property = Mock(side_effect=lambda dp: dps.get(dp))
+    config = TuyaDeviceConfig("sha5356_rgbcct_panel.yaml")
+    entity = next(e for e in config.all_entities() if e.entity == "light")
+    return mock_device, TuyaLocalLight(mock_device, entity)
+
+
+def _mix(mode, h, s, v, w, t):
+    return b64encode(pack(">6H", mode, h, s, v, w, t)).decode()
+
+
+@pytest.mark.asyncio
+async def test_packed_color_temp_builds_on_initial_when_unreported():
+    """Colour temp is written into dp 51 even though the device never reports it."""
+    mock_device, light = _packed_panel_light({"20": True})
+    await light.async_turn_on(color_temp_kelvin=6500)
+    # initial value with the temperature field set to max and white mode kept
+    mock_device.async_set_properties.assert_called_once_with(
+        {"51": _mix(5, 236, 1000, 1000, 303, 1000)}
+    )
+
+
+@pytest.mark.asyncio
+async def test_packed_hs_color_builds_on_initial_when_unreported():
+    """Colour is written into dp 51 with the mode switched to colour."""
+    mock_device, light = _packed_panel_light({"20": True})
+    await light.async_turn_on(hs_color=(240, 100), brightness=255)
+    mock_device.async_set_properties.assert_called_once_with(
+        {"51": _mix(6, 240, 1000, 1000, 303, 277)}
+    )
+
+
+@pytest.mark.asyncio
+async def test_packed_brightness_uses_last_sent_value():
+    """White brightness only changes the white field of the last known dp 51."""
+    mock_device, light = _packed_panel_light(
+        {"20": True, "51": _mix(5, 0, 0, 0, 1000, 500)}
+    )
+    assert light.color_mode == "color_temp"
+    await light.async_turn_on(brightness=128)
+    mock_device.async_set_properties.assert_called_once_with(
+        {"51": _mix(5, 0, 0, 0, 506, 500)}
+    )
 
 
 @pytest.mark.asyncio
