@@ -30,10 +30,6 @@
                     "model_id": {
                         "type": "string",
                         "description": "Optional model identifier for the device if it has both a readable name and a cryptic id."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "Optional name to override the device name."
                     }
                 },
                 "required": ["id"],
@@ -417,6 +413,10 @@
                                                         "invalid": {
                                                             "type": "boolean",
                                                             "description": "true if this condition indicates an invalid state."
+                                                        },
+                                                        "invert": {
+                                                            "type": "boolean",
+                                                            "description": "true to invert the value within the range when this condition is matched."
                                                         },
                                                         "mapping": {
                                                             "type": "array",

@@ -1,8 +1,7 @@
-name: Doorbell
+name: Video doorbell
 products:
   - id: 0ukszkfaejkqpz9o
     model: KW02
-    name: IP video doorbell
 entities:
   - entity: button
     icon: "mdi:gate"
@@ -131,8 +130,7 @@ entities:
         optional: true
         name: snapshot
   - entity: switch
-    name: Motion detection
-    icon: "mdi:motion-sensor"
+    translation_key: motion_detection
     category: config
     dps:
       - id: 134
